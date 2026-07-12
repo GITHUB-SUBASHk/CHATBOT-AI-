@@ -1,0 +1,63 @@
+# =============================================================================
+# Enterprise Knowledge Chatbot - Development Docker Compose
+# =============================================================================
+# Hot reload, debug mode, and mounted source.
+# =============================================================================
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.dev
+    image: enterprise-knowledge-chatbot:dev
+    container_name: enterprise-chatbot-dev
+
+    env_file:
+      - path: ../.env
+        required: false
+
+    environment:
+      - ENVIRONMENT=development
+      - DEBUG=true
+      - HOST=0.0.0.0
+      - PORT=8000
+      - DATABASE_URL=sqlite+aiosqlite:///./data/enterprise_chatbot.db
+      - CHROMA_PERSIST_DIRECTORY=./chroma_db
+      - AUDIT_DB_PATH=./data/audit.db
+      - CREDENTIALS_DIR=./credentials
+      - LOG_LEVEL=DEBUG
+      - LOG_FORMAT=text
+      - SYNC_INTERVAL_MINUTES=${SYNC_INTERVAL_MINUTES:-60}
+      - EMBEDDING_PROVIDER=${EMBEDDING_PROVIDER:-sentence_transformers}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-all-MiniLM-L6-v2}
+
+    ports:
+      - "${EXPOSE_PORT:-8000}:8000"
+
+    volumes:
+      - ../app:/app/app:ro
+      - ../tests:/app/tests:ro
+      - ../pyproject.toml:/app/pyproject.toml:ro
+      - app-data:/app/data
+      - app-chroma:/app/chroma_db
+      - app-logs:/app/logs
+      - ${CREDENTIALS_HOST_PATH:-../credentials}:/app/credentials:ro
+
+    command:
+      - uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --reload
+      - --reload-dir
+      - /app/app
+
+    stdin_open: true
+    tty: true
+
+volumes:
+  app-data:
+  app-chroma:
+  app-logs:
